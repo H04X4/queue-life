@@ -23,3 +23,7 @@ MediaPipe Tasks Vision и [EfficientDet Lite0](https://storage.googleapis.com/me
 После публикации Worker обновите Pages из каталога portal командой `wrangler pages deploy ../dist --project-name goszhizn --branch main`. Функция Pages обращается к тому же Worker через привязку REGISTRY.
 
 Дополнительный адрес [goszhizn.pages.dev](https://goszhizn.pages.dev/) может быть недоступен в отдельных сетях. Для теста запустите отдельный локальный реестр `wrangler dev --local --port 8792 --persist-to "$(mktemp -d)"` после сборки и выполните `node tests/booking.mjs`.
+
+## Аналитика и РСЯ
+
+Сборка читает публичные идентификаторы VITE_METRIKA_ID и VITE_RSYA_BLOCK_ID из .env.local. При отсутствии соответствующего ID скрипт сервиса не загружается. Вебвизор и карта кликов выключены. События JavaScript для Метрики — ticket_issued, booking_confirmed, png_download, ticket_shared и link_copied. Повторная выдача считается отдельным событием, реестр по-прежнему считает только уникальные заявки. Рекламный блок размещён под статистикой, за пределами талона.

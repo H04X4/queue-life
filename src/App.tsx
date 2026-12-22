@@ -1,3 +1,5 @@
+import {YandexAd} from './YandexAd'
+import {goal} from './metrika'
 import {Garland, Report} from './Winter'
 import type {Stats} from './queue'
 import { queue, type Entry } from './queue'
@@ -139,6 +141,8 @@ export default function App() {
       setStats(data.stats);setOffset(data.now-Date.now())
       const current=data.entry!
       setEntry(current)
+      goal('ticket_issued')
+      if(selecting && current.slot) goal('booking_confirmed')
       setTicket({ id:String(current.id).padStart(6,'0'), decision:pick(decisions.filter(d=>d!==issued?.decision)), check:reason,
         category:item, date:new Date(current.created).toLocaleDateString('ru-RU'), name:name.trim()||'Заявитель' })
       setAttempt(n=>n+1)
@@ -159,15 +163,17 @@ export default function App() {
     a.download = `queue-life-${ticket?.id}.png`
     a.href = data
     a.click()
+    goal('png_download')
   }
 
   const share = async () => {
     if (!ticketRef.current || !ticket) return
     const blob = await (await fetch(await toPng(ticketRef.current, { pixelRatio: 2 }))).blob()
     const file = new File([blob], `queue-life-${ticket.id}.png`, { type: 'image/png' })
-    if (navigator.canShare?.({ files: [file] })) await navigator.share({ title: 'Мой талон в нормальную жизнь', files: [file] })
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ title: 'Мой талон в нормальную жизнь', files: [file] }); goal('ticket_shared') }
     else {
       await navigator.clipboard.writeText(window.location.href)
+      goal('link_copied')
       setCopied(true)
       setTimeout(() => setCopied(false), 1800)
     }
@@ -238,6 +244,7 @@ export default function App() {
         </section>
     {check && <div className="overlay" role="alert"><section><h2>Внеплановая проверка РКН</h2><p>{check}</p><progress aria-label="Проверка"/></section></div>}
     <Report stats={stats}/>
+    <YandexAd/>
     <footer><span>© 2026 Очередь на нормальную жизнь</span></footer>
   </main>
 }
