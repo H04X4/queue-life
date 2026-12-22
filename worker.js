@@ -47,13 +47,7 @@ export class Queue extends DurableObject {
     const moscow=new Date(now+10800000).toISOString().slice(0,19)
     const [{reserved}]=this.sql.exec('SELECT COUNT(*) AS reserved FROM bookings WHERE slot>?',moscow)
     const [{waiting}]=this.sql.exec('SELECT COUNT(*) AS waiting FROM automatic WHERE slot>?',moscow)
-    const midnight=Date.parse(moscow.slice(0,10)+'T00:00:00+03:00')
-    const days=Array.from({length:7},(_,i)=>{
-      const start=midnight-(6-i)*86400000
-      const [{count}]=this.sql.exec('SELECT COUNT(*) AS count FROM line WHERE created>=? AND created<?',start,start+86400000)
-      return {date:new Date(start+10800000).toISOString().slice(0,10),count}
-    })
-    return {total,entry,taken,now,stats:{total,pending:waiting+reserved,reserved,days}}
+    return {total,entry,taken,now,stats:{total,pending:waiting+reserved,reserved,days:[]}}
   }
 }
 export default {

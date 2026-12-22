@@ -30,11 +30,5 @@ export function Report({stats}:{stats?:Stats}){
         <div><b>{stats.total}</b>Всего заявок</div>
       </div>:<p>Данные реестра пока недоступны</p>}
     </div>
-    {stats && <div><small>НОВЫЕ ЗАЯВКИ ЗА 7 ДНЕЙ · МСК</small>
-      <div className="chart">{stats.days.map(d=><div key={d.date}>
-        <b>{d.count}</b><span style={{height:48*d.count/Math.max(1,...stats.days.map(x=>x.count))+'px'}}/>
-        {d.date.slice(5).split('-').reverse().join('.')}
-      </div>)}</div>
-    </div>}
   </section>
 }

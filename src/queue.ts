@@ -1,4 +1,4 @@
-export type Stats={pending:number,reserved:number,total:number,days:{date:string,count:number}[]}
+export type Stats={pending:number,reserved:number,total:number}
 export type Entry = {id:number,created:number,slot?:string,estimate?:string}
 export async function queue(join=false,day="",time=""):Promise<{stats:Stats,now:number,taken:string[],total:number,entry?:Entry}> {
   const visitor=localStorage.getItem('visitor') || crypto.randomUUID()
