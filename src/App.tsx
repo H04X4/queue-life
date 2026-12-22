@@ -50,7 +50,6 @@ export default function App() {
   const [copied, setCopied] = useState(false)
   const ticketRef = useRef<HTMLDivElement>(null)
 
-  const [total,setTotal]=useState<number|null>(null)
   const [entry,setEntry]=useState<Entry>()
   const [check,setCheck]=useState('')
   const firstDay=['2027-01-01',new Date(Date.now()+10800000).toISOString().slice(0,10)].sort()[1]
@@ -73,10 +72,9 @@ export default function App() {
             setTime('')
             setError('Это время уже заняли. Выберите другое.')
           }
-          setTotal(n=>Math.max(n??0,data.total))
           if(data.entry) setEntry(data.entry)
         }
-      } catch { if(active){setTotal(null);setTaken(null)} }
+      } catch { if(active){setTaken(null)} }
     }
     refresh()
     const timer=setInterval(()=>{if(!document.hidden) refresh()},30000)
@@ -100,7 +98,6 @@ export default function App() {
       const [data]=await Promise.all([queue(true,selecting?day:'',selecting?time:''),new Promise(resolve=>setTimeout(resolve,1700))])
       const current=data.entry!
       setEntry(current)
-      setTotal(data.total)
       setTicket({ id:String(current.id).padStart(6,'0'), decision:decisions[(current.id-1+attempt)%decisions.length], check:reason,
         category:item, wait:pick(item.waits), date:new Date(current.created).toLocaleDateString('ru-RU'), name:name.trim()||'Заявитель' })
       setAttempt(n=>n+1)
@@ -136,16 +133,11 @@ export default function App() {
   }
 
   return <main className="shell">
-    <header className="top"><a className="brand" href="#"><span className="brandmark"><Ticket size={19}/></span> Бюро ожидания</a><span className="top-note">Пародия на госуслуги</span></header>
+    <header className="top"><a className="brand" href="#"><span className="brandmark"><Ticket size={19}/></span> Бюро ожидания</a></header>
     <section className="hero">
       <div className="eyebrow"><span/> ЕДИНЫЙ ПОРТАЛ НЕОКАЗАННЫХ УСЛУГ</div>
       <h1>Очередь на<br/><em>нормальную жизнь</em></h1>
       <p className="lead">Заявление подаётся один раз. Повторное обращение меняет решение комиссии, но не ваше место.</p>
-      <div className="registry" aria-live="polite">
-        <span>Заявок в очереди <b>{total??'Нет связи'}</b></span>
-        <span>Перед вами <b>{entry?entry.id-1:'—'}</b></span>
-        <span>Ваш номер <b>{entry?.id??'—'}</b></span>
-      </div>
 
         <fieldset disabled={!!check} className="form-card">
           <div className="step">01 <span>ЗАПОЛНЕНИЕ ЗАЯВКИ</span></div>
@@ -194,17 +186,16 @@ export default function App() {
             <div className="ticket-person">{photo && <img src={photo} alt="Фото для талона"/>}<div><small>ЗАЯВИТЕЛЬ</small><strong>{ticket.name}</strong></div></div>
             {result && <div className="verdict"><small>ЗАКЛЮЧЕНИЕ • {result.meme[0].toUpperCase()}</small>{result.meme[1]}</div>}
             <div className="ticket-category"><small>ЦЕЛЬ ОБРАЩЕНИЯ</small><strong>{ticket.category.name}</strong></div>
-            {issued && <div className="decision"><small>РЕШЕНИЕ КОМИССИИ</small><strong>{issued.decision[0]}</strong><p>{issued.decision[1]}</p><small>ПРОВЕРКА РКН · ПАРОДИЯ</small>{issued.check}</div>}
+            {issued && <div className="decision"><small>РЕШЕНИЕ КОМИССИИ</small><strong>{issued.decision[0]}</strong><p>{issued.decision[1]}</p><small>ПРОВЕРКА РКН</small>{issued.check}</div>}
             <div className="ticket-wait"><small>ПРЕДПОЛАГАЕМОЕ ВРЕМЯ ОЖИДАНИЯ</small><strong>{ticket.wait}</strong></div>
             <div className="ticket-bottom"><div className="barcode"/>{ticket.date}
               <b className="stamp">БЮРО ОЖИДАНИЯ<strong>{issued ? issued.decision[2] : 'ОБРАЗЕЦ'}</strong>ОКНО № 01</b>
             </div>
-            <div className="ticket-disclaimer">Шуточный талон • Сроки зависят от вселенной</div>
           </div></div>
           {issued && <div className="actions"><button onClick={download}><ArrowDownToLine size={17}/> Скачать PNG</button><button onClick={() => share().catch(e => {if(e.name !== "AbortError") void download()})}><Share2 size={17}/> Поделиться</button><button disabled={selecting || !!check} aria-label="Пересмотреть решение" className="again" onClick={generate}><RefreshCw size={16}/></button></div>}
           {copied && <p className="copied"><Check size={14}/> Ссылка на сайт скопирована</p>}
         </section>
-    {check && <div className="overlay" role="alert"><section><small>САТИРА · ВЫМЫШЛЕННАЯ ПРОВЕРКА</small><h2>Внеплановая проверка РКН</h2><p>{check}</p><progress aria-label="Проверка"/><p className="hint">Сведения в ведомства не передаются.</p></section></div>}
-    <footer><span>© 2026 Очередь на нормальную жизнь</span><span>Вымышленное ведомство. Связи с РКН нет.</span></footer>
+    {check && <div className="overlay" role="alert"><section><h2>Внеплановая проверка РКН</h2><p>{check}</p><progress aria-label="Проверка"/></section></div>}
+    <footer><span>© 2026 Очередь на нормальную жизнь</span></footer>
   </main>
 }
