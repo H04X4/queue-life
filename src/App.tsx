@@ -1,32 +1,63 @@
+import {Garland, Report} from './Winter'
+import type {Stats} from './queue'
 import { queue, type Entry } from './queue'
 import { useEffect, useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
 import { ArrowDownToLine, ArrowRight, Check, RefreshCw, Share2, Ticket, Upload, X } from 'lucide-react'
 
 const categories = [
-  { name: 'Финансовая стабильность', waits: ['когда «вам одобрено» будет про отпуск, а не кредит', 'после одобрения вселенной', 'примерно 3 рабочих жизни'] },
-  { name: 'Нормальный отпуск', waits: ['когда все задачи закроются сами', 'когда в рабочем чате напишут «мы сами»', 'после фразы «надо отдохнуть»'] },
-  { name: 'Настоящая любовь', waits: ['сразу после обновления судьбы', 'когда перестанешь проверять онлайн', 'когда «ты спишь?» напишут в 14:00 с предложением поесть'] },
-  { name: 'Внутреннее спокойствие', waits: ['после отключения уведомлений', 'когда всё наконец загрузится', 'когда мама научится писать после «позвони» причину'] },
-  { name: 'Успешный успех', waits: ['как только купите курс «Как продать этот курс»', 'когда ретроградный Меркурий разрешит', 'в течение 999 рабочих дней'] },
-  { name: 'Выспаться', waits: ['в ближайшие выходные (возможно)', 'после последнего рилса. Да, этого. Нет, следующего', 'по факту поступления сил'] },
+  { name: 'Финансовая стабильность' },
+  { name: 'Нормальный отпуск' },
+  { name: 'Настоящая любовь' },
+  { name: 'Внутреннее спокойствие' },
+  { name: 'Успешный успех' },
+  { name: 'Выспаться' },
 ]
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 const decisions=[
+  ['Отпуск согласован.','Выезд разрешён в пределах заставки рабочего стола.','ОДОБРЕНО'],
+  ['Зарплата повышена.','Размер выплаты остался прежним. Повысилась её значимость.','ПОВЫШЕНО'],
+  ['Вам выделена квартира.','В разделе «Избранное». Ключи у предыдущего поколения.','ВЫДЕЛЕНО'],
+  ['Обращение передано специалисту.','Специалист уточняет в семейном чате, что делать дальше.','ПЕРЕДАНО'],
+  ['Заявитель признан отдохнувшим.','Основание — в пятницу вы написали «ура».','УЧТЕНО'],
+  ['Вам назначен личный водитель.','Он уже подъехал. Цвет автобуса синий.','НАЗНАЧЕН'],
+  ['Выход из зоны комфорта отменён.','Комиссии не удалось установить, когда вы туда вошли.','ОТМЕНЕНО'],
+  ['Мечта одобрена в полном объёме.','Для получения закройте глаза и не двигайтесь до будильника.','ОДОБРЕНО'],
   ['Нормальной жизни не будет.','В выдаче отказано в связи с наличием действующей жизни.','ОТКАЗАНО'],
   ['Будущее временно недоступно.','Для разблокировки предоставьте справку из будущего.','ЗАКРЫТО'],
   ['Счастье начислено по старому адресу.','Получатель в детстве. Перенаправление невозможно.','ДОСТАВЛЕНО'],
   ['Вам одобрено 15 минут нормальной жизни.','Срок действия истёк во время проверки.','ИСТЕКЛО'],
   ['Жизнь продлена на прежних условиях.','Согласие получено при нажатии «Ещё пять минут».','ПРОДЛЕНО']
 ]
-const inspections=['Обнаружена попытка обойти понедельник.','Зафиксирован доступ к хорошему настроению без разрешения.','Обнаружено распространение необоснованной надежды.']
+const inspections=[
+  'В истории запросов найдено «как уволиться и продолжать получать зарплату». Решено не удалять. Отделу тоже интересно.',
+  'Вы прочитали сообщение и не ответили. Присвоен статус «занят делами государственной важности».',
+  'Переписка с котом проверена. Кот проходит как руководитель организации.',
+  'Обнаружен нелегальный выходной в среду. Среда временно изъята.',
+  'Скорость интернета снижена до скорости принятия ваших решений.',
+  'Попытка зайти в пятницу через четверг пресечена.',
+  'Фраза «я уже выхожу» отправлена из кровати. География уточняется.',
+  'Обнаружена попытка обойти понедельник.','Зафиксирован доступ к хорошему настроению без разрешения.','Обнаружено распространение необоснованной надежды.']
 
 
-type TicketData = { decision:string[]; check:string; id: string; category: typeof categories[number]; wait: string; date: string; name: string }
+type TicketData = { decision:string[]; check:string; id: string; category: typeof categories[number];  date: string; name: string }
 
 const times=Array.from({length:48},(_,i)=>String(Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00'))
 function formatSlot(slot:string){
   return slot.slice(0,10).split('-').reverse().join('.')+' в '+slot.slice(11)+' МСК'
+}
+function Waiting({entry,offset}:{entry?:Entry,offset:number}){
+  const [,tick]=useState(0)
+  useEffect(()=>{
+    const timer=setInterval(()=>tick(n=>n+1),1000)
+    return ()=>clearInterval(timer)
+  },[])
+  const slot=entry?.slot || entry?.estimate
+  if(!slot) return <strong>Рассчитаем при выдаче талона</strong>
+  const seconds=Math.ceil((Date.parse(slot+':00+03:00')-Date.now()-offset)/1000)
+  const clock=[Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+  return <><strong>{seconds>0 ? (seconds>=86400?Math.floor(seconds/86400)+' дн. ':'')+clock : seconds>-1800?'Ваше время наступило':'Время приёма прошло'}</strong>
+    {!entry?.slot && <div className="hint">По очереди · {formatSlot(slot)}</div>}</>
 }
 export default function App() {
   const [name, setName] = useState('')
@@ -51,6 +82,9 @@ export default function App() {
   const ticketRef = useRef<HTMLDivElement>(null)
 
   const [entry,setEntry]=useState<Entry>()
+  const [stats,setStats]=useState<Stats>()
+  const [offset,setOffset]=useState(0)
+  const [sending,setSending]=useState(false)
   const [check,setCheck]=useState('')
   const firstDay=['2027-01-01',new Date(Date.now()+10800000).toISOString().slice(0,10)].sort()[1]
   const [day,setDay]=useState(firstDay)
@@ -67,6 +101,7 @@ export default function App() {
       try {
         const data=await queue(false,selecting?day:'')
         if(active){
+          setStats(data.stats);setOffset(data.now-Date.now())
           setTaken(data.taken)
           if(time && data.taken.includes(time) && !data.entry?.slot){
             setTime('')
@@ -74,7 +109,7 @@ export default function App() {
           }
           if(data.entry) setEntry(data.entry)
         }
-      } catch { if(active){setTaken(null)} }
+      } catch { if(active){setTaken(null);setStats(undefined)} }
     }
     refresh()
     const timer=setInterval(()=>{if(!document.hidden) refresh()},30000)
@@ -83,23 +118,29 @@ export default function App() {
   const ticket = issued ?? {
     id: '------', name: name.trim() || 'Заявитель',
     category: categories.find(c => c.name === category) ?? categories[1],
-    wait: 'До особого распоряжения', date: 'Образец'
+    date: 'Образец'
   }
   const generate = async () => {
-    if(check || (selecting && (!time || !available(time)))) return
+    if(sending || (selecting && (!time || !available(time)))) return
     const item = category === 'Любая хорошая новость' ? pick(categories) : categories.find(x => x.name === category)!
     setCopied(false)
     setError('')
-    const reason=pick(inspections)
-    setCheck('Сверяем сведения с реестром несбывшихся планов…')
+    setSending(true)
+    const reason=Math.random()<0.42 ? pick(inspections.filter(x=>x!==issued?.check)) : ''
     try {
-      await new Promise(resolve=>setTimeout(resolve,650))
-      setCheck(reason)
-      const [data]=await Promise.all([queue(true,selecting?day:'',selecting?time:''),new Promise(resolve=>setTimeout(resolve,1700))])
+      const surprise=async()=>{
+        if(!reason) return
+        await new Promise(resolve=>setTimeout(resolve,150+Math.random()*1100))
+        setCheck(reason)
+        await new Promise(resolve=>setTimeout(resolve,Math.max(2600,reason.length*44)))
+      }
+      const [data]=await Promise.all([queue(true,selecting?day:'',selecting?time:'').catch(error=>error),surprise()])
+      if(data instanceof Error) throw data
+      setStats(data.stats);setOffset(data.now-Date.now())
       const current=data.entry!
       setEntry(current)
-      setTicket({ id:String(current.id).padStart(6,'0'), decision:decisions[(current.id-1+attempt)%decisions.length], check:reason,
-        category:item, wait:pick(item.waits), date:new Date(current.created).toLocaleDateString('ru-RU'), name:name.trim()||'Заявитель' })
+      setTicket({ id:String(current.id).padStart(6,'0'), decision:pick(decisions.filter(d=>d!==issued?.decision)), check:reason,
+        category:item, date:new Date(current.created).toLocaleDateString('ru-RU'), name:name.trim()||'Заявитель' })
       setAttempt(n=>n+1)
       requestAnimationFrame(()=>ticketRef.current?.parentElement?.scrollIntoView({block:'start'}))
     } catch (err) {
@@ -108,7 +149,7 @@ export default function App() {
       setTime('')
       reload(n=>n+1)
     }
-    finally {setCheck('')}
+    finally {setCheck('');setSending(false)}
   }
 
   const download = async () => {
@@ -133,13 +174,13 @@ export default function App() {
   }
 
   return <main className="shell">
-    <header className="top"><a className="brand" href="#"><span className="brandmark"><Ticket size={19}/></span> Бюро ожидания</a></header>
+    <Garland/><header className="top"><a className="brand" href="#"><img src="./talon.svg" width="44" height="44" alt=""/> Бюро ожидания</a><a className="reportLink" href="#report">Статистика ↓</a></header>
     <section className="hero">
       <div className="eyebrow"><span/> ЕДИНЫЙ ПОРТАЛ НЕОКАЗАННЫХ УСЛУГ</div>
       <h1>Очередь на<br/><em>нормальную жизнь</em></h1>
       <p className="lead">Заявление подаётся один раз. Повторное обращение меняет решение комиссии, но не ваше место.</p>
 
-        <fieldset disabled={!!check} className="form-card">
+        <fieldset disabled={sending} className="form-card">
           <div className="step">01 <span>ЗАПОЛНЕНИЕ ЗАЯВКИ</span></div>
           <label htmlFor="person">Имя заявителя</label>
           <input id="person" value={name} onChange={e => setName(e.target.value)} placeholder="Ваше имя (необязательно)" maxLength={32}/>
@@ -171,7 +212,7 @@ export default function App() {
           </div>
           <input id="photo" type="file" accept="image/*" hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f) void inspect(f)}}/>
           <p role="status" className="hint">{error || (busy ? 'При первом запуске загружается модель (~16 МБ).' : 'Фото остаётся на устройстве. Сканер может ошибаться, особенно до обеда.')}</p>
-          <button className="primary" disabled={busy || (selecting && (!time || !available(time)))} onClick={generate}>{selecting ? "Подтвердить бронь" : entry ? "Получить решение" : "Встать в очередь"} <ArrowRight size={18}/></button>
+          <button className="primary" disabled={busy || (selecting && (!time || !available(time)))} onClick={generate}>{sending ? "Оформляем…" : selecting ? "Подтвердить бронь" : entry ? "Получить решение" : "Встать в очередь"} <ArrowRight size={18}/></button>
           <p className="fine">Одно место на браузер. В реестре хранятся случайный код, номер и дата.</p>
         </fieldset>
       </section>
@@ -186,16 +227,17 @@ export default function App() {
             <div className="ticket-person">{photo && <img src={photo} alt="Фото для талона"/>}<div><small>ЗАЯВИТЕЛЬ</small><strong>{ticket.name}</strong></div></div>
             {result && <div className="verdict"><small>ЗАКЛЮЧЕНИЕ • {result.meme[0].toUpperCase()}</small>{result.meme[1]}</div>}
             <div className="ticket-category"><small>ЦЕЛЬ ОБРАЩЕНИЯ</small><strong>{ticket.category.name}</strong></div>
-            {issued && <div className="decision"><small>РЕШЕНИЕ КОМИССИИ</small><strong>{issued.decision[0]}</strong><p>{issued.decision[1]}</p><small>ПРОВЕРКА РКН</small>{issued.check}</div>}
-            <div className="ticket-wait"><small>ПРЕДПОЛАГАЕМОЕ ВРЕМЯ ОЖИДАНИЯ</small><strong>{ticket.wait}</strong></div>
+            {issued && <div className="decision"><small>РЕШЕНИЕ КОМИССИИ</small><strong>{issued.decision[0]}</strong><p>{issued.decision[1]}</p>{issued.check && <><small>ПРОВЕРКА РКН</small>{issued.check}</>}</div>}
+            <div className="ticket-wait"><small>ПРЕДПОЛАГАЕМОЕ ВРЕМЯ ОЖИДАНИЯ</small><Waiting entry={entry} offset={offset}/></div>
             <div className="ticket-bottom"><div className="barcode"/>{ticket.date}
               <b className="stamp">БЮРО ОЖИДАНИЯ<strong>{issued ? issued.decision[2] : 'ОБРАЗЕЦ'}</strong>ОКНО № 01</b>
             </div>
           </div></div>
-          {issued && <div className="actions"><button onClick={download}><ArrowDownToLine size={17}/> Скачать PNG</button><button onClick={() => share().catch(e => {if(e.name !== "AbortError") void download()})}><Share2 size={17}/> Поделиться</button><button disabled={selecting || !!check} aria-label="Пересмотреть решение" className="again" onClick={generate}><RefreshCw size={16}/></button></div>}
+          {issued && <div className="actions"><button onClick={download}><ArrowDownToLine size={17}/> Скачать PNG</button><button onClick={() => share().catch(e => {if(e.name !== "AbortError") void download()})}><Share2 size={17}/> Поделиться</button><button disabled={selecting || sending} aria-label="Пересмотреть решение" className="again" onClick={generate}><RefreshCw size={16}/></button></div>}
           {copied && <p className="copied"><Check size={14}/> Ссылка на сайт скопирована</p>}
         </section>
     {check && <div className="overlay" role="alert"><section><h2>Внеплановая проверка РКН</h2><p>{check}</p><progress aria-label="Проверка"/></section></div>}
+    <Report stats={stats}/>
     <footer><span>© 2026 Очередь на нормальную жизнь</span></footer>
   </main>
 }
