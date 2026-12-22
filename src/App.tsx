@@ -186,23 +186,23 @@ export default function App() {
       <h1>Очередь на<br/><em>нормальную жизнь</em></h1>
       <p className="lead">Заявление подаётся один раз. Повторное обращение меняет решение комиссии, но не ваше место.</p>
 
-        <fieldset disabled={sending} className="form-card">
+        <fieldset disabled={sending} className="form-card ym-hide-content ym-disable-keys">
           <div className="step">01 <span>ЗАПОЛНЕНИЕ ЗАЯВКИ</span></div>
           <label htmlFor="person">Имя заявителя</label>
-          <input id="person" value={name} onChange={e => setName(e.target.value)} placeholder="Ваше имя (необязательно)" maxLength={32}/>
+          <input className="ym-disable-keys" id="person" value={name} onChange={e => setName(e.target.value)} placeholder="Ваше имя (необязательно)" maxLength={32}/>
           <label htmlFor="wish">Предмет обращения</label>
-          <select id="wish" value={category} onChange={e => setCategory(e.target.value)}>
+          <select className="ym-disable-keys" id="wish" value={category} onChange={e => setCategory(e.target.value)}>
             <option>Любая хорошая новость</option>
             {categories.map(c => <option key={c.name}>{c.name}</option>)}
           </select>
           {entry?.slot ? <div className="appointment"><small>БРОНЬ ПОДТВЕРЖДЕНА</small>{formatSlot(entry.slot)}</div> :
           <div className="schedule">
-            <label className="toggle"><input type="checkbox" checked={booking} onChange={e=>{setBooking(e.target.checked);setTaken(null);setTime('');setError('')}}/>Забронировать нормальную жизнь</label>
+            <label className="toggle"><input className="ym-disable-keys" type="checkbox" checked={booking} onChange={e=>{setBooking(e.target.checked);setTaken(null);setTime('');setError('')}}/>Забронировать нормальную жизнь</label>
             {selecting && <>
               <label htmlFor="day">Дата начала новой жизни</label>
-              <input id="day" type="date" min={firstDay} max="2099-12-31" value={day} onChange={e=>{setDay(e.target.value);setTaken(null);setTime('');setError('')}}/>
+              <input className="ym-disable-keys" id="day" type="date" min={firstDay} max="2099-12-31" value={day} onChange={e=>{setDay(e.target.value);setTaken(null);setTime('');setError('')}}/>
               <label htmlFor="time">Время начала по Москве</label>
-              <select id="time" value={time} disabled={!taken || !day} onChange={e=>{setTime(e.target.value);setError('')}}>
+              <select className="ym-disable-keys" id="time" value={time} disabled={!taken || !day} onChange={e=>{setTime(e.target.value);setError('')}}>
                 <option value="">{!day?'Выберите дату':!taken?'Проверяем расписание…':times.some(available)?'Выберите время':'Свободного времени нет'}</option>
                 {times.map(t=><option key={t} value={t} disabled={!available(t)}>{t}{taken?.includes(t)?' — занято':!available(t)?' — недоступно':''}</option>)}
               </select>
@@ -216,13 +216,13 @@ export default function App() {
             </button>
             {photo && <button className="remove" aria-label="Удалить фото" onClick={()=>{setResult(undefined);setTicket(null)}}><X size={18}/></button>}
           </div>
-          <input id="photo" type="file" accept="image/*" hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f) void inspect(f)}}/>
+          <input className="ym-disable-keys" id="photo" type="file" accept="image/*" hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f) void inspect(f)}}/>
           <p role="status" className="hint">{error || (busy ? 'При первом запуске загружается модель (~16 МБ).' : 'Фото остаётся на устройстве. Сканер может ошибаться, особенно до обеда.')}</p>
           <button className="primary" disabled={busy || (selecting && (!time || !available(time)))} onClick={generate}>{sending ? "Оформляем…" : selecting ? "Подтвердить бронь" : entry ? "Получить решение" : "Встать в очередь"} <ArrowRight size={18}/></button>
           <p className="fine">Одно место на браузер. В реестре хранятся случайный код, номер и дата.</p>
         </fieldset>
       </section>
-        <section className="preview-wrap">
+        <section className="preview-wrap ym-hide-content">
           <div className="slot"/>
           <div key={attempt} className={issued ? 'paper issued' : 'paper'}>
           <div className="ticket" ref={ticketRef}>
