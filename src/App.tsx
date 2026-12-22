@@ -1,4 +1,4 @@
-import {Archive, Calendar, Catalog, Reading, services as categories, times, type RecordItem} from './Bureau'
+import {Archive, Calendar, Catalog, FAQ, Privacy, services as categories, times, type RecordItem} from './Bureau'
 import {goal} from './metrika'
 import {Garland, Report} from './Winter'
 import type {Stats} from './queue'
@@ -52,9 +52,13 @@ function Waiting({entry,offset}:{entry?:Entry,offset:number}){
   return <><strong>{seconds>0 ? (seconds>=86400?Math.floor(seconds/86400)+' дн. ':'')+clock : seconds>-1800?'Ваше время наступило':'Время приёма прошло'}</strong>
     {!entry?.slot && <div className="hint">По очереди · {formatSlot(slot)}</div>}</>
 }
-export default function App() {
+export const pages = {
+  '':'За талоном', catalog:'Услуги', calendar:'Календарь', history:'Мои талоны',
+  faq:'Вопросы', report:'Статистика', privacy:'Конфиденциальность'
+}
+export default function App({page=''}:{page?:string}) {
   const [name, setName] = useState('')
-  const [category, setCategory] = useState('Любая хорошая новость')
+  const [category, setCategory] = useState('На усмотрение комиссии')
   const [result, setResult] = useState<{src:string,meme:string[]}>()
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
@@ -107,6 +111,27 @@ export default function App() {
   const available=(t:string)=>taken && !taken.includes(t) && Date.parse(day+'T'+t+':00+03:00')>Date.now()
   const [attempt,setAttempt]=useState(0)
   useEffect(()=>{
+    if(page) return
+    const applySelection=()=>{
+      const hash=location.hash.slice(1)
+      if(hash && Object.prototype.hasOwnProperty.call(pages,hash)){
+        location.replace('/'+hash+'/')
+        return
+      }
+      const service=hash.match(/^service=(\d+)$/)
+      if(service && categories[Number(service[1])]) setCategory(categories[Number(service[1])].name)
+      const slot=hash.match(/^slot=(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/)
+      if(slot && slot[1]>=firstDay && times.includes(slot[2])){
+        setDay(slot[1]);setTime(slot[2]);setBooking(true);setTaken(null);reload(n=>n+1)
+      }
+      if(hash)window.history.replaceState(null,'',location.pathname+location.search)
+    }
+    applySelection()
+    window.addEventListener('hashchange',applySelection)
+    return ()=>window.removeEventListener('hashchange',applySelection)
+  },[page,firstDay])
+  useEffect(()=>{
+    if(page && page!=='report' && page!=='calendar') return
     let active=true
     async function refresh(){
       try {
@@ -125,7 +150,7 @@ export default function App() {
     refresh()
     const timer=setInterval(()=>{if(!document.hidden) refresh()},30000)
     return ()=>{active=false;clearInterval(timer)}
-  },[day,selecting,time,revision])
+  },[day,selecting,time,revision,page])
   const ticket = issued ?? {
     id: '------', name: name.trim() || 'Заявитель',
     category: categories.find(c => c.name === category) ?? categories[1],
@@ -133,7 +158,7 @@ export default function App() {
   }
   const generate = async () => {
     if(sending || (selecting && (!time || !available(time)))) return
-    const item = category === 'Любая хорошая новость' ? pick(categories) : categories.find(x => x.name === category)!
+    const item = category === 'На усмотрение комиссии' ? pick(categories) : categories.find(x => x.name === category)!
     setCopied(false)
     setError('')
     setSending(true)
@@ -187,9 +212,11 @@ export default function App() {
   }
 
   return <main className="shell">
-    <Garland/><header className="top"><a className="brand" href="#"><img src="./talon.svg" width="44" height="44" alt=""/> Бюро ожидания</a><nav aria-label="Разделы бюро">
-      <a href="#catalog">Услуги</a><a href="#calendar">Календарь</a><a href="#history">Мои талоны</a><a href="#news">Новости</a><a href="#faq">Вопросы</a><a href="#report">Статистика</a>
+    <Garland/><header className="top"><a className="brand" href="/"><img src="/talon.svg" width="44" height="44" alt=""/> Бюро ожидания</a><nav aria-label="Разделы бюро">
+      {Object.entries(pages).filter(([key])=>key!=='privacy').map(([key,label])=>
+        <a key={key} aria-current={page===key?'page':undefined} href={key?'/'+key+'/':'/'}>{label}</a>)}
     </nav></header>
+    {!page && <>
     <section className="hero" id="form">
       <div className="eyebrow"><span/> НЕЗАВИСИМЫЙ РАЗВЛЕКАТЕЛЬНЫЙ ПРОЕКТ</div>
       <h1>Очередь на<br/><em>нормальную жизнь</em></h1>
@@ -201,7 +228,7 @@ export default function App() {
           <input className="ym-disable-keys" id="person" value={name} onChange={e => setName(e.target.value)} placeholder="Ваше имя (необязательно)" maxLength={32}/>
           <label htmlFor="wish">Предмет обращения</label>
           <select className="ym-disable-keys" id="wish" value={category} onChange={e => setCategory(e.target.value)}>
-            <option>Любая хорошая новость</option>
+            <option>На усмотрение комиссии</option>
             {categories.map(c => <option key={c.name}>{c.name}</option>)}
           </select>
           {entry?.slot ? <div className="appointment"><small>БРОНЬ ПОДТВЕРЖДЕНА</small>{formatSlot(entry.slot)}</div> :
@@ -228,7 +255,7 @@ export default function App() {
           <input className="ym-disable-keys" id="photo" type="file" accept="image/*" hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f) void inspect(f)}}/>
           <p role="status" className="hint">{error || (busy ? 'При первом запуске загружается модель (~16 МБ).' : 'Фото остаётся на устройстве. Сканер может ошибаться, особенно до обеда.')}</p>
           <button className="primary" disabled={busy || (selecting && (!time || !available(time)))} onClick={generate}>{sending ? "Оформляем…" : selecting ? "Подтвердить бронь" : entry ? "Получить решение" : "Встать в очередь"} <ArrowRight size={18}/></button>
-          <p className="fine">Одно место на браузер. <a href="#privacy">Как хранятся данные</a></p>
+          <p className="fine">Одно место на браузер. <a href="/privacy/">Как хранятся данные</a></p>
         </fieldset>
       </section>
         <section className="preview-wrap ym-hide-content">
@@ -252,14 +279,13 @@ export default function App() {
           {copied && <p className="copied"><Check size={14}/> Ссылка на сайт скопирована</p>}
         </section>
     {check && <aside className="notice" role="status"><button aria-label="Закрыть проверку" onClick={()=>setCheck('')}><X size={20}/></button><small>ВНЕПЛАНОВАЯ ПРОВЕРКА</small><strong>Реестр контроля настроения</strong><p>{check}</p></aside>}
-    <Report stats={stats}/>
-    <Catalog choose={value=>{setCategory(value);setTicket(null);setError('')}}/>
-    <Calendar min={firstDay} booked={entry?.slot} onPick={(d,t)=>{
-      setBooking(true);setTaken(null);setDay(d);setTime(t);setError('');reload(n=>n+1)
-      window.location.hash='form'
-    }}/>
-    <Archive items={history} clear={()=>saveHistory([])}/>
-    <Reading/>
-    <footer><span>© 2026 Бюро ожидания · Независимый развлекательный проект</span><a href="#privacy">Конфиденциальность</a><a href="#contact">Контакты</a><a href="#form">За талоном ↑</a></footer>
+    </>}
+    {page==='report' && <Report stats={stats}/>}
+    {page==='catalog' && <Catalog/>}
+    {page==='calendar' && <Calendar min={firstDay} booked={entry?.slot} onPick={(d,t)=>location.assign('/#slot='+d+'T'+t)}/>}
+    {page==='history' && <Archive items={history} clear={()=>saveHistory([])}/>}
+    {page==='faq' && <FAQ/>}
+    {page==='privacy' && <Privacy/>}
+    <footer><span>© 2026 Бюро ожидания · Независимый развлекательный проект</span><a href="/privacy/">Конфиденциальность</a>{page && <a href="/">За талоном →</a>}</footer>
   </main>
 }
