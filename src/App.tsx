@@ -1,4 +1,3 @@
-import {YandexAd} from './YandexAd'
 import {goal} from './metrika'
 import {Garland, Report} from './Winter'
 import type {Stats} from './queue'
@@ -244,7 +243,6 @@ export default function App() {
         </section>
     {check && <div className="overlay" role="alert"><section><h2>Внеплановая проверка РКН</h2><p>{check}</p><progress aria-label="Проверка"/></section></div>}
     <Report stats={stats}/>
-    <YandexAd/>
     <footer><span>© 2026 Очередь на нормальную жизнь</span></footer>
   </main>
 }

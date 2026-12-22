@@ -26,4 +26,4 @@ MediaPipe Tasks Vision и [EfficientDet Lite0](https://storage.googleapis.com/me
 
 ## Аналитика и РСЯ
 
-Сборка читает публичные идентификаторы VITE_METRIKA_ID и VITE_RSYA_BLOCK_ID из окружения Vite (.env.production и .env.local). При отсутствии соответствующего ID скрипт сервиса не загружается. Вебвизор и карта кликов включены. Форма и талон помечены ym-hide-content, поля ввода — ym-disable-keys. События JavaScript для Метрики — ticket_issued, booking_confirmed, png_download, ticket_shared и link_copied. Повторная выдача считается отдельным событием, реестр по-прежнему считает только уникальные заявки. Рекламный блок размещён под статистикой, за пределами талона.
+В index.html подключено авторазмещение РСЯ 20715976. Места для показов выбирает Яндекс. Номер счётчика задаётся через VITE_METRIKA_ID в .env.production. Вебвизор и карта кликов включены. Форма и талон помечены ym-hide-content, поля ввода — ym-disable-keys. События JavaScript для Метрики — ticket_issued, booking_confirmed, png_download, ticket_shared и link_copied. Повторная выдача считается отдельным событием, реестр по-прежнему считает только уникальные заявки.
