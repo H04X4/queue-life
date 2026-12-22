@@ -77,3 +77,10 @@ fieldset{border:none;margin:0;padding:0;min-width:0}
 .overlay small{color:#a5241d}
 progress{width:100%;accent-color:#244eea}
 @media(max-width:500px){.top-note{max-width:88px}.registry{gap:10px;font-size:11px}.registry b{font-size:16px}.ticket-head{font-size:13px}}
+.schedule,.appointment{margin-top:18px;padding:16px;background:#fff;border:1px solid #cad6e5;border-radius:12px}
+.toggle{display:flex;align-items:center;gap:12px;margin:0;cursor:pointer}
+.toggle input{width:20px;height:20px;accent-color:#244eea;margin:0;flex:none}
+.schedule .hint{margin-bottom:0}
+.appointment{color:#125d48;background:#e6f6ed;border-color:#b1dfc9;font-weight:bold}
+.appointment small{color:inherit}
+#day{min-width:0;display:block;appearance:none}

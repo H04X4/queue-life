@@ -24,6 +24,10 @@ const inspections=['Обнаружена попытка обойти понед�
 
 type TicketData = { decision:string[]; check:string; id: string; category: typeof categories[number]; wait: string; date: string; name: string }
 
+const times=Array.from({length:48},(_,i)=>String(Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00'))
+function formatSlot(slot:string){
+  return slot.slice(0,10).split('-').reverse().join('.')+' в '+slot.slice(11)+' МСК'
+}
 export default function App() {
   const [name, setName] = useState('')
   const [category, setCategory] = useState('Любая хорошая новость')
@@ -49,29 +53,42 @@ export default function App() {
   const [total,setTotal]=useState<number|null>(null)
   const [entry,setEntry]=useState<Entry>()
   const [check,setCheck]=useState('')
+  const firstDay=['2027-01-01',new Date(Date.now()+10800000).toISOString().slice(0,10)].sort()[1]
+  const [day,setDay]=useState(firstDay)
+  const [time,setTime]=useState('')
+  const [booking,setBooking]=useState(false)
+  const [taken,setTaken]=useState<string[]|null>(null)
+  const [revision,reload]=useState(0)
+  const selecting=booking && !entry?.slot
+  const available=(t:string)=>taken && !taken.includes(t) && Date.parse(day+'T'+t+':00+03:00')>Date.now()
   const [attempt,setAttempt]=useState(0)
   useEffect(()=>{
     let active=true
     async function refresh(){
       try {
-        const data=await queue()
+        const data=await queue(false,selecting?day:'')
         if(active){
+          setTaken(data.taken)
+          if(time && data.taken.includes(time) && !data.entry?.slot){
+            setTime('')
+            setError('Это время уже заняли. Выберите другое.')
+          }
           setTotal(n=>Math.max(n??0,data.total))
           if(data.entry) setEntry(data.entry)
         }
-      } catch { if(active) setTotal(null) }
+      } catch { if(active){setTotal(null);setTaken(null)} }
     }
     refresh()
     const timer=setInterval(()=>{if(!document.hidden) refresh()},30000)
     return ()=>{active=false;clearInterval(timer)}
-  },[])
+  },[day,selecting,time,revision])
   const ticket = issued ?? {
     id: '------', name: name.trim() || 'Заявитель',
     category: categories.find(c => c.name === category) ?? categories[1],
     wait: 'До особого распоряжения', date: 'Образец'
   }
   const generate = async () => {
-    if(check) return
+    if(check || (selecting && (!time || !available(time)))) return
     const item = category === 'Любая хорошая новость' ? pick(categories) : categories.find(x => x.name === category)!
     setCopied(false)
     setError('')
@@ -80,7 +97,7 @@ export default function App() {
     try {
       await new Promise(resolve=>setTimeout(resolve,650))
       setCheck(reason)
-      const [data]=await Promise.all([queue(true),new Promise(resolve=>setTimeout(resolve,1700))])
+      const [data]=await Promise.all([queue(true,selecting?day:'',selecting?time:''),new Promise(resolve=>setTimeout(resolve,1700))])
       const current=data.entry!
       setEntry(current)
       setTotal(data.total)
@@ -88,7 +105,12 @@ export default function App() {
         category:item, wait:pick(item.waits), date:new Date(current.created).toLocaleDateString('ru-RU'), name:name.trim()||'Заявитель' })
       setAttempt(n=>n+1)
       requestAnimationFrame(()=>ticketRef.current?.parentElement?.scrollIntoView({block:'start'}))
-    } catch {setError('Реестр недоступен. Повторите запрос, второе место не создастся.')}
+    } catch (err) {
+      const code=err instanceof Error?err.message:''
+      setError(code==='taken'?'Это время уже заняли. Выберите другое.':code==='past'?'Это время уже прошло. Выберите другое.':code==='existing'?'Бронь уже оформлена. Обновляем данные.':'Реестр недоступен. Повторите запрос, второе место не создастся.')
+      setTime('')
+      reload(n=>n+1)
+    }
     finally {setCheck('')}
   }
 
@@ -134,6 +156,20 @@ export default function App() {
             <option>Любая хорошая новость</option>
             {categories.map(c => <option key={c.name}>{c.name}</option>)}
           </select>
+          {entry?.slot ? <div className="appointment"><small>БРОНЬ ПОДТВЕРЖДЕНА</small>{formatSlot(entry.slot)}</div> :
+          <div className="schedule">
+            <label className="toggle"><input type="checkbox" checked={booking} onChange={e=>{setBooking(e.target.checked);setTaken(null);setTime('');setError('')}}/>Забронировать нормальную жизнь</label>
+            {selecting && <>
+              <label htmlFor="day">Дата начала новой жизни</label>
+              <input id="day" type="date" min={firstDay} max="2099-12-31" value={day} onChange={e=>{setDay(e.target.value);setTaken(null);setTime('');setError('')}}/>
+              <label htmlFor="time">Время начала по Москве</label>
+              <select id="time" value={time} disabled={!taken || !day} onChange={e=>{setTime(e.target.value);setError('')}}>
+                <option value="">{!day?'Выберите дату':!taken?'Проверяем расписание…':times.some(available)?'Выберите время':'Свободного времени нет'}</option>
+                {times.map(t=><option key={t} value={t} disabled={!available(t)}>{t}{taken?.includes(t)?' — занято':!available(t)?' — недоступно':''}</option>)}
+              </select>
+              <p className="hint">Одно время на весь портал. После подтверждения изменить дату нельзя.</p>
+            </>}
+          </div>}
           <div className="picker">
             <button className="upload" disabled={busy} onClick={()=>document.getElementById('photo')?.click()}>
               {photo ? <img src={photo} alt=""/> : <Upload size={18}/>}
@@ -143,7 +179,7 @@ export default function App() {
           </div>
           <input id="photo" type="file" accept="image/*" hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f) void inspect(f)}}/>
           <p role="status" className="hint">{error || (busy ? 'При первом запуске загружается модель (~16 МБ).' : 'Фото остаётся на устройстве. Сканер может ошибаться, особенно до обеда.')}</p>
-          <button className="primary" disabled={busy} onClick={generate}>{entry ? "Получить решение" : "Встать в очередь"} <ArrowRight size={18}/></button>
+          <button className="primary" disabled={busy || (selecting && (!time || !available(time)))} onClick={generate}>{selecting ? "Подтвердить бронь" : entry ? "Получить решение" : "Встать в очередь"} <ArrowRight size={18}/></button>
           <p className="fine">Одно место на браузер. В реестре хранятся случайный код, номер и дата.</p>
         </fieldset>
       </section>
@@ -154,6 +190,7 @@ export default function App() {
             <div className="ticket-head"><Ticket/> БЮРО ОЖИДАНИЯ <span>№ 01</span></div>
             <small>ТАЛОН ЭЛЕКТРОННОЙ ОЧЕРЕДИ</small>
             <div className="ticket-number">{ticket.id}</div>
+            {entry?.slot && <div className="appointment"><small>БРОНЬ ПОДТВЕРЖДЕНА</small>{formatSlot(entry.slot)}</div>}
             <div className="ticket-person">{photo && <img src={photo} alt="Фото для талона"/>}<div><small>ЗАЯВИТЕЛЬ</small><strong>{ticket.name}</strong></div></div>
             {result && <div className="verdict"><small>ЗАКЛЮЧЕНИЕ • {result.meme[0].toUpperCase()}</small>{result.meme[1]}</div>}
             <div className="ticket-category"><small>ЦЕЛЬ ОБРАЩЕНИЯ</small><strong>{ticket.category.name}</strong></div>
@@ -164,7 +201,7 @@ export default function App() {
             </div>
             <div className="ticket-disclaimer">Шуточный талон • Сроки зависят от вселенной</div>
           </div></div>
-          {issued && <div className="actions"><button onClick={download}><ArrowDownToLine size={17}/> Скачать PNG</button><button onClick={() => share().catch(e => {if(e.name !== "AbortError") void download()})}><Share2 size={17}/> Поделиться</button><button aria-label="Пересмотреть решение" className="again" onClick={generate}><RefreshCw size={16}/></button></div>}
+          {issued && <div className="actions"><button onClick={download}><ArrowDownToLine size={17}/> Скачать PNG</button><button onClick={() => share().catch(e => {if(e.name !== "AbortError") void download()})}><Share2 size={17}/> Поделиться</button><button disabled={selecting || !!check} aria-label="Пересмотреть решение" className="again" onClick={generate}><RefreshCw size={16}/></button></div>}
           {copied && <p className="copied"><Check size={14}/> Ссылка на сайт скопирована</p>}
         </section>
     {check && <div className="overlay" role="alert"><section><small>САТИРА · ВЫМЫШЛЕННАЯ ПРОВЕРКА</small><h2>Внеплановая проверка РКН</h2><p>{check}</p><progress aria-label="Проверка"/><p className="hint">Сведения в ведомства не передаются.</p></section></div>}

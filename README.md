@@ -1,6 +1,6 @@
 # Бюро ожидания
 
-[Портал](https://talon.karaevvalera032.workers.dev/) — пародия на электронные услуги. Проверки вымышлены.
+[Портал](https://talon.karaevvalera032.workers.dev/)  — пародия на электронные услуги. Проверки вымышлены.
 
 ## Общая очередь
 
@@ -15,3 +15,11 @@ Cloudflare Worker и SQLite Durable Object хранят номер, дату и 
 ## Распознавание фото
 
 MediaPipe Tasks Vision и [EfficientDet Lite0](https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite) работают в браузере. Модель загружается при выборе фото. Шутки подбираются по объектам, освещению и формату кадра.
+
+## Бронирование
+
+С 01.01.2027 доступны 48 интервалов в сутки по Москве. Уникальные ключи SQLite запрещают повтор даты со временем и вторую бронь на идентификатор. Изменение и отмена не предусмотрены. Браузеры хранят отдельные идентификаторы для разных доменов. Для доступа к уже оформленной брони используйте тот же браузер и адрес.
+
+После публикации Worker обновите Pages из каталога portal командой `wrangler pages deploy ../dist --project-name goszhizn --branch main`. Функция Pages обращается к тому же Worker через привязку REGISTRY.
+
+Дополнительный адрес [goszhizn.pages.dev](https://goszhizn.pages.dev/) может быть недоступен в отдельных сетях. Для теста запустите отдельный локальный реестр `wrangler dev --local --port 8792 --persist-to "$(mktemp -d)"` после сборки и выполните `node tests/booking.mjs`.
