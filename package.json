@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node prerender.mjs",
     "preview": "vite preview",
     "prebuild": "cp -R node_modules/@mediapipe/tasks-vision/wasm public/",
     "predev": "npm run prebuild"

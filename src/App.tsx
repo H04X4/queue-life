@@ -1,3 +1,4 @@
+import {Archive, Calendar, Catalog, Reading, services as categories, times, type RecordItem} from './Bureau'
 import {goal} from './metrika'
 import {Garland, Report} from './Winter'
 import type {Stats} from './queue'
@@ -6,14 +7,6 @@ import { useEffect, useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
 import { ArrowDownToLine, ArrowRight, Check, RefreshCw, Share2, Ticket, Upload, X } from 'lucide-react'
 
-const categories = [
-  { name: 'Финансовая стабильность' },
-  { name: 'Нормальный отпуск' },
-  { name: 'Настоящая любовь' },
-  { name: 'Внутреннее спокойствие' },
-  { name: 'Успешный успех' },
-  { name: 'Выспаться' },
-]
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 const decisions=[
   ['Отпуск согласован.','Выезд разрешён в пределах заставки рабочего стола.','ОДОБРЕНО'],
@@ -31,19 +24,18 @@ const decisions=[
   ['Жизнь продлена на прежних условиях.','Согласие получено при нажатии «Ещё пять минут».','ПРОДЛЕНО']
 ]
 const inspections=[
-  'В истории запросов найдено «как уволиться и продолжать получать зарплату». Решено не удалять. Отделу тоже интересно.',
+  'На повестке вопрос «как уволиться и продолжать получать зарплату». Отдел просит прислать ответ и ему.',
   'Вы прочитали сообщение и не ответили. Присвоен статус «занят делами государственной важности».',
-  'Переписка с котом проверена. Кот проходит как руководитель организации.',
+  'Кот назначен руководителем организации. На первом совещании все сидели в коробке.',
   'Обнаружен нелегальный выходной в среду. Среда временно изъята.',
-  'Скорость интернета снижена до скорости принятия ваших решений.',
+  'Комиссия попыталась измерить скорость принятия решений. Секундомер вышел на пенсию.',
   'Попытка зайти в пятницу через четверг пресечена.',
-  'Фраза «я уже выхожу» отправлена из кровати. География уточняется.',
+  'Фраза «я уже выхожу» теперь допускается на этапе поиска второго носка.',
   'Обнаружена попытка обойти понедельник.','Зафиксирован доступ к хорошему настроению без разрешения.','Обнаружено распространение необоснованной надежды.']
 
 
 type TicketData = { decision:string[]; check:string; id: string; category: typeof categories[number];  date: string; name: string }
 
-const times=Array.from({length:48},(_,i)=>String(Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00'))
 function formatSlot(slot:string){
   return slot.slice(0,10).split('-').reverse().join('.')+' в '+slot.slice(11)+' МСК'
 }
@@ -87,6 +79,24 @@ export default function App() {
   const [offset,setOffset]=useState(0)
   const [sending,setSending]=useState(false)
   const [check,setCheck]=useState('')
+  const [history,setHistory]=useState<RecordItem[]>([])
+  useEffect(()=>{
+    try {
+      const saved=JSON.parse(localStorage.getItem('bureauHistory') || '[]')
+      if(Array.isArray(saved)) setHistory(saved.slice(0,20))
+    } catch { /* History is optional. */ }
+  },[])
+  function saveHistory(items:RecordItem[]){
+    setHistory(items)
+    try { localStorage.setItem('bureauHistory',JSON.stringify(items)) } catch { /* Keep session copy. */ }
+  }
+  useEffect(()=>{
+    if(!check)return
+    function dismiss(e:KeyboardEvent){if(e.key==='Escape') setCheck('')}
+    document.addEventListener('keydown',dismiss)
+    const timer=setTimeout(()=>setCheck(''),5500)
+    return ()=>{clearTimeout(timer);document.removeEventListener('keydown',dismiss)}
+  },[check])
   const firstDay=['2027-01-01',new Date(Date.now()+10800000).toISOString().slice(0,10)].sort()[1]
   const [day,setDay]=useState(firstDay)
   const [time,setTime]=useState('')
@@ -127,23 +137,21 @@ export default function App() {
     setCopied(false)
     setError('')
     setSending(true)
+    setCheck('')
     const reason=Math.random()<0.42 ? pick(inspections.filter(x=>x!==issued?.check)) : ''
     try {
-      const surprise=async()=>{
-        if(!reason) return
-        await new Promise(resolve=>setTimeout(resolve,150+Math.random()*1100))
-        setCheck(reason)
-        await new Promise(resolve=>setTimeout(resolve,Math.max(2600,reason.length*44)))
-      }
-      const [data]=await Promise.all([queue(true,selecting?day:'',selecting?time:'').catch(error=>error),surprise()])
-      if(data instanceof Error) throw data
+      const data=await queue(true,selecting?day:'',selecting?time:'')
+      if(reason) setCheck(reason)
       setStats(data.stats);setOffset(data.now-Date.now())
       const current=data.entry!
       setEntry(current)
       goal('ticket_issued')
       if(selecting && current.slot) goal('booking_confirmed')
-      setTicket({ id:String(current.id).padStart(6,'0'), decision:pick(decisions.filter(d=>d!==issued?.decision)), check:reason,
-        category:item, date:new Date(current.created).toLocaleDateString('ru-RU'), name:name.trim()||'Заявитель' })
+      const decision=pick(decisions.filter(d=>d!==issued?.decision))
+      const id=String(current.id).padStart(6,'0')
+      const slot=current.slot || current.estimate
+      setTicket({id,decision,check:reason,category:item,date:new Date(current.created).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow'}),name:name.trim()||'Заявитель'})
+      saveHistory([{number:id, service:item.name,stamp:decision[2],reason:decision[1],result:decision[0],at:new Date().toISOString(),slot:slot?formatSlot(slot):'Ожидается',check:reason},...history].slice(0,20))
       setAttempt(n=>n+1)
       requestAnimationFrame(()=>ticketRef.current?.parentElement?.scrollIntoView({block:'start'}))
     } catch (err) {
@@ -152,7 +160,7 @@ export default function App() {
       setTime('')
       reload(n=>n+1)
     }
-    finally {setCheck('');setSending(false)}
+    finally {setSending(false)}
   }
 
   const download = async () => {
@@ -179,11 +187,13 @@ export default function App() {
   }
 
   return <main className="shell">
-    <Garland/><header className="top"><a className="brand" href="#"><img src="./talon.svg" width="44" height="44" alt=""/> Бюро ожидания</a><a className="reportLink" href="#report">Статистика ↓</a></header>
-    <section className="hero">
-      <div className="eyebrow"><span/> ЕДИНЫЙ ПОРТАЛ НЕОКАЗАННЫХ УСЛУГ</div>
+    <Garland/><header className="top"><a className="brand" href="#"><img src="./talon.svg" width="44" height="44" alt=""/> Бюро ожидания</a><nav aria-label="Разделы бюро">
+      <a href="#catalog">Услуги</a><a href="#calendar">Календарь</a><a href="#history">Мои талоны</a><a href="#news">Новости</a><a href="#faq">Вопросы</a><a href="#report">Статистика</a>
+    </nav></header>
+    <section className="hero" id="form">
+      <div className="eyebrow"><span/> НЕЗАВИСИМЫЙ РАЗВЛЕКАТЕЛЬНЫЙ ПРОЕКТ</div>
       <h1>Очередь на<br/><em>нормальную жизнь</em></h1>
-      <p className="lead">Заявление подаётся один раз. Повторное обращение меняет решение комиссии, но не ваше место.</p>
+      <p className="lead">Выберите желание и получите шуточный талон с печатью. Номер и время настоящие, комиссия выдуманная. Обжаловать решение можно хоть до пятницы.</p>
 
         <fieldset disabled={sending} className="form-card ym-hide-content ym-disable-keys">
           <div className="step">01 <span>ЗАПОЛНЕНИЕ ЗАЯВКИ</span></div>
@@ -218,7 +228,7 @@ export default function App() {
           <input className="ym-disable-keys" id="photo" type="file" accept="image/*" hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f) void inspect(f)}}/>
           <p role="status" className="hint">{error || (busy ? 'При первом запуске загружается модель (~16 МБ).' : 'Фото остаётся на устройстве. Сканер может ошибаться, особенно до обеда.')}</p>
           <button className="primary" disabled={busy || (selecting && (!time || !available(time)))} onClick={generate}>{sending ? "Оформляем…" : selecting ? "Подтвердить бронь" : entry ? "Получить решение" : "Встать в очередь"} <ArrowRight size={18}/></button>
-          <p className="fine">Одно место на браузер. В реестре хранятся случайный код, номер и дата.</p>
+          <p className="fine">Одно место на браузер. <a href="#privacy">Как хранятся данные</a></p>
         </fieldset>
       </section>
         <section className="preview-wrap ym-hide-content">
@@ -232,7 +242,7 @@ export default function App() {
             <div className="ticket-person">{photo && <img src={photo} alt="Фото для талона"/>}<div><small>ЗАЯВИТЕЛЬ</small><strong>{ticket.name}</strong></div></div>
             {result && <div className="verdict"><small>ЗАКЛЮЧЕНИЕ • {result.meme[0].toUpperCase()}</small>{result.meme[1]}</div>}
             <div className="ticket-category"><small>ЦЕЛЬ ОБРАЩЕНИЯ</small><strong>{ticket.category.name}</strong></div>
-            {issued && <div className="decision"><small>РЕШЕНИЕ КОМИССИИ</small><strong>{issued.decision[0]}</strong><p>{issued.decision[1]}</p>{issued.check && <><small>ПРОВЕРКА РКН</small>{issued.check}</>}</div>}
+            {issued && <div className="decision"><small>РЕШЕНИЕ КОМИССИИ</small><strong>{issued.decision[0]}</strong><p>{issued.decision[1]}</p><p>{issued.category.stamp}</p>{issued.check && <><small>РЕЕСТР КОНТРОЛЯ НАСТРОЕНИЯ</small>{issued.check}</>}</div>}
             <div className="ticket-wait"><small>ПРЕДПОЛАГАЕМОЕ ВРЕМЯ ОЖИДАНИЯ</small><Waiting entry={entry} offset={offset}/></div>
             <div className="ticket-bottom"><div className="barcode"/>{ticket.date}
               <b className="stamp">БЮРО ОЖИДАНИЯ<strong>{issued ? issued.decision[2] : 'ОБРАЗЕЦ'}</strong>ОКНО № 01</b>
@@ -241,8 +251,15 @@ export default function App() {
           {issued && <div className="actions"><button onClick={download}><ArrowDownToLine size={17}/> Скачать PNG</button><button onClick={() => share().catch(e => {if(e.name !== "AbortError") void download()})}><Share2 size={17}/> Поделиться</button><button disabled={selecting || sending} aria-label="Пересмотреть решение" className="again" onClick={generate}><RefreshCw size={16}/></button></div>}
           {copied && <p className="copied"><Check size={14}/> Ссылка на сайт скопирована</p>}
         </section>
-    {check && <div className="overlay" role="alert"><section><h2>Внеплановая проверка РКН</h2><p>{check}</p><progress aria-label="Проверка"/></section></div>}
+    {check && <aside className="notice" role="status"><button aria-label="Закрыть проверку" onClick={()=>setCheck('')}><X size={20}/></button><small>ВНЕПЛАНОВАЯ ПРОВЕРКА</small><strong>Реестр контроля настроения</strong><p>{check}</p></aside>}
     <Report stats={stats}/>
-    <footer><span>© 2026 Очередь на нормальную жизнь</span></footer>
+    <Catalog choose={value=>{setCategory(value);setTicket(null);setError('')}}/>
+    <Calendar min={firstDay} booked={entry?.slot} onPick={(d,t)=>{
+      setBooking(true);setTaken(null);setDay(d);setTime(t);setError('');reload(n=>n+1)
+      window.location.hash='form'
+    }}/>
+    <Archive items={history} clear={()=>saveHistory([])}/>
+    <Reading/>
+    <footer><span>© 2026 Бюро ожидания · Независимый развлекательный проект</span><a href="#privacy">Конфиденциальность</a><a href="#contact">Контакты</a><a href="#form">За талоном ↑</a></footer>
   </main>
 }

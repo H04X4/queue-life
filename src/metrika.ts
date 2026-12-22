@@ -3,7 +3,7 @@ type Goal = 'ticket_issued' | 'booking_confirmed' | 'png_download' | 'ticket_sha
 type Ym = ((...args: unknown[]) => void) & {a?:unknown[][],l?:number}
 declare global { interface Window {ym?:Ym} }
 const id = Number(import.meta.env.VITE_METRIKA_ID)
-if (Number.isSafeInteger(id) && id > 0) {
+if (typeof window !== 'undefined' && Number.isSafeInteger(id) && id > 0) {
   const ym:Ym = window.ym ?? ((...args) => { (ym.a ??= []).push(args) })
   window.ym = ym
   ym.l = Date.now()

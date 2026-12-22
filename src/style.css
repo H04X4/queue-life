@@ -72,9 +72,6 @@ fieldset{border:none;margin:0;padding:0;min-width:0}
 .decision p{margin:4px 0 14px}
 .stamp strong{font-size:14px}
 .copied{color:#172d4d}
-.overlay{position:fixed;inset:0;background:#102647a6;display:grid;place-items:center;z-index:10}
-.overlay section{width:min(430px,92%);background:white;border-radius:14px;padding:28px;border-top:6px solid #bd3226}
-.overlay small{color:#a5241d}
 progress{width:100%;accent-color:#244eea}
 @media(max-width:500px){.ticket-head{font-size:13px}}
 .schedule,.appointment{margin-top:18px;padding:16px;background:#fff;border:1px solid #cad6e5;border-radius:12px}
@@ -120,8 +117,8 @@ input,select,.schedule,button{background:#fff9eb;border-radius:8px}
 @media(max-width:840px){
 main{width:90%;padding-top:50px}
 .garland{width:100%;height:68px}
-body:before,body:after{width:45px;left:-16px;top:32px}
-body:after{left:auto;right:-16px;top:120px}
+body:before,body:after{width:29px;left:0;top:32px;background-size:45px auto;background-position:-16px 0}
+body:after{left:auto;right:0;top:120px}
 .brand{font-size:19px}
 .brand img{width:32px;height:32px}
 .reportLink{font-size:13px}
@@ -129,3 +126,58 @@ body:after{left:auto;right:-16px;top:120px}
 .figures{margin-bottom:32px;font-size:12px}
 h1{font-size:clamp(34px,9.8vw,52px)}
 }
+:root{scroll-padding-top:22px}
+main{align-items:start}
+.top,nav,footer{flex-wrap:wrap}
+nav{display:flex;gap:12px 22px;font-size:15px}
+main a:not(.brand){color:#ffe0a1;text-underline-offset:4px}
+nav a{text-decoration:none}
+nav a:hover,nav a:focus-visible{text-decoration:underline}
+main small{line-height:1.45}
+.ticket small{font-size:12px}
+.ticket-wait .hint{color:#43534c}
+.department{grid-column:1/-1;border-top:1px solid #d6be834f;padding-top:34px;min-width:0}
+.department h2{font:400 clamp(30px,3vw,42px)/1.14 Georgia,serif;letter-spacing:-.035em;margin:8px 0 22px}
+.department small{color:#edc783}
+.department h3{font:400 24px/1.14 Georgia,serif;margin:10px 0}
+.department p{line-height:1.55;color:#d2e4d9;max-width:78ch}
+.catalog,.news{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.catalog article{display:flex;flex-direction:column;background:#fff6df;padding:24px;color:#173f36;border-radius:7px;border-top:5px solid #dba752}
+.catalog article:nth-child(even){border-color:#bc3840}
+.catalog h3{font-weight:600}
+.catalog p{color:#35584e;margin:4px 0 16px;font-size:15px}
+.catalog small{color:#963b32}
+main .catalog a{color:#9d2431;font-weight:bold;display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:20px}
+details{border-top:1px solid #ffffff30}
+summary{cursor:pointer;font-weight:bold;line-height:1.4;padding:17px 0}
+summary::marker{color:#e3ae61}
+details p{margin:0 0 18px}
+.catalog details{border-color:#d6c7aa}
+.catalog summary{font-size:14px;padding:12px 0}
+.catalog summary::marker{color:#983938}
+.news article{padding:0 18px 0 0}
+.datebar,.hours{display:grid;gap:8px}
+.datebar{grid-template-columns:48px minmax(0,1fr) 48px;max-width:360px}
+.datebar input,.datebar button{padding:10px;min-width:0}
+.hours{grid-template-columns:repeat(12,1fr)}
+.hours button{padding:12px 0;border:0;font-size:15px;font-variant-numeric:tabular-nums}
+.hours button:disabled{background:#28584a;color:#c6d6cc;text-decoration:line-through}
+.hours button:enabled:hover{background:#ffdc92}
+.clear,.retry{width:auto;font-size:14px;margin-top:14px}
+.notice{position:fixed;bottom:18px;right:18px;z-index:12;width:min(390px,calc(100% - 36px));background:#fff3da;border-left:5px solid #b52938;color:#193a32;box-shadow:0 6px 36px #041b1970;border-radius:8px;padding:18px 48px 16px 18px}
+.notice small{color:#a22731}
+.notice button{width:38px;height:38px;position:absolute;right:6px;top:6px;padding:6px;background:transparent;border:none}
+.notice p{margin:6px 0 0;font-size:14px;line-height:1.4}
+noscript p{margin:80px auto 0;width:80%}
+@media(max-width:1050px){.hours{grid-template-columns:repeat(8,1fr)}.catalog{grid-template-columns:1fr 1fr}}
+@media(max-width:840px){
+.department{padding-top:25px;margin:30px 0}
+.catalog,.news{grid-template-columns:1fr}
+.news{gap:4px}
+.hours{grid-template-columns:repeat(6,1fr)}
+nav{font-size:14px;gap:12px 18px;margin-top:10px}
+.top{align-items:start;flex-direction:column}
+.catalog article{padding:20px}
+footer{gap:16px}
+}
+@media(max-width:480px){.hours{grid-template-columns:repeat(4,1fr)}.hero .hint{font-size:14px}}
