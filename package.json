@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prebuild": "cp -R node_modules/@mediapipe/tasks-vision/wasm public/",
+    "predev": "npm run prebuild"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.22-rc.20250304",
     "html-to-image": "^1.11.11",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",

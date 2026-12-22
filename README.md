@@ -24,3 +24,7 @@ Workflow находится в `.github/workflows/deploy.yml` и собирае�
 https://h04x4.github.io/queue-life/
 
 Фото выбирается локально и не отправляется на сервер. Талоны генерируются на клиенте. Проект не является государственным сервисом и носит шуточный характер.
+
+## Распознавание фото
+
+MediaPipe Tasks Vision и [EfficientDet Lite0](https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite) работают в браузере. Модель загружается при выборе фото. Шутки подбираются по объектам, освещению и формату кадра.
