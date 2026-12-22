@@ -58,3 +58,22 @@ footer{border-top:1px solid #cccac0;border-bottom:0}
 .ticket-person img{width:76px;height:86px;transform:rotate(-4deg);border:4px solid white;box-shadow:0 1px 5px #0003}
 button:disabled{opacity:.65;cursor:progress}
 .stamp strong{font-size:16px}
+body{background:#f4f7fb;color:#172d4d}
+fieldset{border:none;margin:0;padding:0;min-width:0}
+.brandmark{transform:none}
+.preview-wrap{background:#dfe9f7;border:1px solid #cedcef;border-radius:18px;align-self:start}
+.registry{display:flex;flex-wrap:wrap;gap:18px;background:white;padding:18px;border:1px solid #dae2ef;border-radius:12px;font-size:13px}
+.registry b{display:block;font-size:20px;margin-top:6px}
+.verdict,.ticket-person img{transform:none}
+.verdict{background:#edf1f5;font-weight:400}
+.verdict small{color:#455671}
+.decision{padding:14px;background:#fff0ed;border-left:3px solid #c33629;font-size:14px;line-height:1.4}
+.decision strong,.decision small{color:#a5241d}
+.decision p{margin:4px 0 14px}
+.stamp strong{font-size:14px}
+.copied{color:#172d4d}
+.overlay{position:fixed;inset:0;background:#102647a6;display:grid;place-items:center;z-index:10}
+.overlay section{width:min(430px,92%);background:white;border-radius:14px;padding:28px;border-top:6px solid #bd3226}
+.overlay small{color:#a5241d}
+progress{width:100%;accent-color:#244eea}
+@media(max-width:500px){.top-note{max-width:88px}.registry{gap:10px;font-size:11px}.registry b{font-size:16px}.ticket-head{font-size:13px}}
